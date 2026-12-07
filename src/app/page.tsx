@@ -1,12 +1,17 @@
-import { db } from "@/db";
-import { sql } from "drizzle-orm";
+import { DEFAULT_WHATSAPP_NUMBER } from "@/lib/catalog";
+import { getStoreProducts } from "@/lib/store";
 import Storefront from "./storefront";
 
 export const dynamic = "force-dynamic";
 
 export default async function HomePage() {
-  await db.execute(sql`select 1`);
+  const products = await getStoreProducts();
 
-  return <Storefront whatsappNumber={process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "08114386070"} />;
+  return (
+    <Storefront
+      products={products}
+      whatsappNumber={process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || DEFAULT_WHATSAPP_NUMBER}
+    />
+  );
 }
 

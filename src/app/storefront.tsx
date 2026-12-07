@@ -2,19 +2,18 @@
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 
-type Category = "All products" | "Sneakers" | "Corporate shoes" | "Palm slippers" | "Sandals";
-
-type Product = {
-  id: string;
-  name: string;
-  subtitle: string;
-  category: Exclude<Category, "All products">;
-  price: number;
-  image: string;
-  imageAlt: string;
-  background: string;
-  label?: string;
-};
+import {
+  buildOrderMessage,
+  categories,
+  DELIVERY_FEE,
+  DELIVERY_THRESHOLD,
+  money,
+  normalizeWhatsAppNumber,
+  sizes,
+  whatsappLink,
+  type Category,
+  type Product,
+} from "@/lib/catalog";
 
 type CartLine = {
   productId: string;
@@ -37,143 +36,6 @@ type IconName =
   | "truck"
   | "whatsapp";
 
-const products: Product[] = [
-  {
-    id: "sprint-one",
-    name: "Sprint One",
-    subtitle: "Everyday runner · Chalk / Gold",
-    category: "Sneakers",
-    price: 58000,
-    image: "https://images.pexels.com/photos/28381500/pexels-photo-28381500.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "White and grey running shoe with a sculpted sole",
-    background: "#e6e5dd",
-    label: "New arrival",
-  },
-  {
-    id: "court-73",
-    name: "Court 73",
-    subtitle: "Low profile · White / Red",
-    category: "Sneakers",
-    price: 49000,
-    image: "https://images.pexels.com/photos/14174472/pexels-photo-14174472.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Clean white court sneaker photographed from the side",
-    background: "#e9e8e2",
-  },
-  {
-    id: "dusk-runner",
-    name: "Dusk Runner",
-    subtitle: "Responsive knit · Slate / Ice",
-    category: "Sneakers",
-    price: 65000,
-    image: "https://images.pexels.com/photos/6748330/pexels-photo-6748330.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Colour-blocked performance sneaker with a cushioned sole",
-    background: "#e7d8d4",
-    label: "Bestseller",
-  },
-  {
-    id: "motion-low",
-    name: "Motion Low",
-    subtitle: "Everyday classic · Cloud / Stone",
-    category: "Sneakers",
-    price: 54000,
-    image: "https://images.pexels.com/photos/26852035/pexels-photo-26852035.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Pair of soft grey and white everyday sneakers",
-    background: "#e0e0dc",
-  },
-  {
-    id: "frame-02",
-    name: "Frame 02",
-    subtitle: "Retro court · Ink / Scarlet",
-    category: "Sneakers",
-    price: 52000,
-    image: "https://images.pexels.com/photos/17918935/pexels-photo-17918935.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Black and white retro sneaker with a red detail",
-    background: "#d9d8d6",
-    label: "Bestseller",
-  },
-  {
-    id: "cloudstride",
-    name: "Cloudstride",
-    subtitle: "Cushioned daily · White / Ember",
-    category: "Sneakers",
-    price: 62000,
-    image: "https://images.pexels.com/photos/11324548/pexels-photo-11324548.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "White everyday sneaker with a modern low-profile shape",
-    background: "#e8d8d2",
-  },
-  {
-    id: "executive-derby",
-    name: "Executive Derby",
-    subtitle: "Polished leather · Classic black",
-    category: "Corporate shoes",
-    price: 72000,
-    image: "https://images.pexels.com/photos/34279969/pexels-photo-34279969.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Classic polished black leather corporate shoes",
-    background: "#d9d8d4",
-    label: "Workwear",
-  },
-  {
-    id: "heritage-oxford",
-    name: "Heritage Oxford",
-    subtitle: "Timeless lace-up · Deep brown",
-    category: "Corporate shoes",
-    price: 68000,
-    image: "https://images.pexels.com/photos/6766308/pexels-photo-6766308.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Brown leather oxford shoes on a dark display",
-    background: "#dedbd4",
-  },
-  {
-    id: "palm-essential",
-    name: "Palm Essential",
-    subtitle: "Easy everyday slide · Sand / Black",
-    category: "Palm slippers",
-    price: 18000,
-    image: "https://images.pexels.com/photos/8223777/pexels-photo-8223777.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Comfortable slip-on slippers ready for everyday wear",
-    background: "#e5ded0",
-    label: "Easy comfort",
-  },
-  {
-    id: "palm-flex",
-    name: "Palm Flex",
-    subtitle: "Soft sole slide · Everyday black",
-    category: "Palm slippers",
-    price: 22000,
-    image: "https://images.pexels.com/photos/38556275/pexels-photo-38556275.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "A colorful display of casual slippers and shoes",
-    background: "#e1dbd0",
-  },
-  {
-    id: "coast-sandal",
-    name: "Coast Sandal",
-    subtitle: "Relaxed straps · Natural tan",
-    category: "Sandals",
-    price: 26000,
-    image: "https://images.pexels.com/photos/5414818/pexels-photo-5414818.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Comfortable everyday sandals in a relaxed outdoor setting",
-    background: "#ddd9cf",
-  },
-  {
-    id: "golden-hour",
-    name: "Golden Hour",
-    subtitle: "A little dressed up · Warm gold",
-    category: "Sandals",
-    price: 32000,
-    image: "https://images.pexels.com/photos/6862846/pexels-photo-6862846.jpeg?auto=compress&cs=tinysrgb&w=1200",
-    imageAlt: "Warm gold sandals arranged on a textured rug",
-    background: "#e8dfd3",
-    label: "Customer favourite",
-  },
-];
-
-const categories: Category[] = ["All products", "Sneakers", "Corporate shoes", "Palm slippers", "Sandals"];
-const sizes = ["36", "37", "38", "39", "40", "41", "42", "43", "44", "45"];
-const money = (value: number) =>
-  new Intl.NumberFormat("en-NG", {
-    style: "currency",
-    currency: "NGN",
-    maximumFractionDigits: 0,
-  }).format(value);
 
 function Icon({
   name,
@@ -241,22 +103,61 @@ function Icon({
   );
 }
 
-export default function Storefront({ whatsappNumber }: { whatsappNumber: string }) {
+export default function Storefront({
+  products,
+  whatsappNumber,
+}: {
+  products: Product[];
+  whatsappNumber: string;
+}) {
   const [activeCategory, setActiveCategory] = useState<Category>("All products");
-  const deliveryThreshold = 100000;
-  const whatsappDigits = whatsappNumber.replace(/\D/g, "");
-  const whatsappRecipient = whatsappDigits.startsWith("0")
-    ? `234${whatsappDigits.slice(1)}`
-    : whatsappDigits;
+  const deliveryThreshold = DELIVERY_THRESHOLD;
+  const whatsappRecipient = normalizeWhatsAppNumber(whatsappNumber);
   const [search, setSearch] = useState("");
   const [searchOpen, setSearchOpen] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
   const [favorites, setFavorites] = useState<string[]>([]);
   const [bag, setBag] = useState<CartLine[]>([]);
+  const [bagLoaded, setBagLoaded] = useState(false);
   const [drawerOpen, setDrawerOpen] = useState(false);
   const [quickProduct, setQuickProduct] = useState<Product | null>(null);
   const [selectedSize, setSelectedSize] = useState("");
   const [checkoutOpen, setCheckoutOpen] = useState(false);
+  const [submitting, setSubmitting] = useState(false);
+
+  useEffect(() => {
+    try {
+      const saved = window.localStorage.getItem("dk-bag");
+      if (saved) {
+        const parsed = JSON.parse(saved) as unknown[];
+        if (Array.isArray(parsed)) {
+          setBag(
+            parsed
+              .filter(
+                (line): line is CartLine =>
+                  Boolean(line) &&
+                  typeof (line as CartLine).productId === "string" &&
+                  typeof (line as CartLine).size === "string" &&
+                  Number.isFinite(Number((line as CartLine).quantity)),
+              )
+              .map((line) => ({ ...line, quantity: Math.max(1, Math.trunc(line.quantity)) })),
+          );
+        }
+      }
+    } catch {
+      /* ignore an unreadable saved bag */
+    }
+    setBagLoaded(true);
+  }, []);
+
+  useEffect(() => {
+    if (!bagLoaded) return;
+    try {
+      window.localStorage.setItem("dk-bag", JSON.stringify(bag));
+    } catch {
+      /* storage unavailable */
+    }
+  }, [bag, bagLoaded]);
 
   const visibleProducts = useMemo(() => {
     const term = search.trim().toLowerCase();
@@ -274,7 +175,7 @@ export default function Storefront({ whatsappNumber }: { whatsappNumber: string 
     const product = products.find((item) => item.id === line.productId);
     return sum + (product?.price ?? 0) * line.quantity;
   }, 0);
-  const shipping = subtotal === 0 || subtotal >= deliveryThreshold ? 0 : 3500;
+  const shipping = subtotal === 0 || subtotal >= deliveryThreshold ? 0 : DELIVERY_FEE;
   const total = subtotal + shipping;
 
   useEffect(() => {
@@ -347,40 +248,53 @@ export default function Storefront({ whatsappNumber }: { whatsappNumber: string 
     );
   }
 
-  function submitOrder(event: FormEvent<HTMLFormElement>) {
+  async function submitOrder(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    if (submitting || bag.length === 0) return;
+    setSubmitting(true);
     const formData = new FormData(event.currentTarget);
-    const name = String(formData.get("name") ?? "").trim();
-    const phone = String(formData.get("phone") ?? "").trim();
-    const address = String(formData.get("address") ?? "").trim();
-    const note = String(formData.get("note") ?? "").trim();
-    const lines = bag
-      .map((line) => {
-        const product = products.find((item) => item.id === line.productId);
-        return product
-          ? `• ${product.name} / EU ${line.size} × ${line.quantity} — ${money(product.price * line.quantity)}`
-          : "";
-      })
-      .filter(Boolean);
-    const message = [
-      "Hi Dynamic Kicks! I'd like to place an order:",
-      "",
-      ...lines,
-      "",
-      `Subtotal: ${money(subtotal)}`,
-      `Delivery: ${shipping === 0 ? "Complimentary" : money(shipping)}`,
-      `Total: ${money(total)}`,
-      "",
-      `Name: ${name}`,
-      `Phone: ${phone}`,
-      `Delivery address: ${address}`,
-      note ? `Order note: ${note}` : "",
-    ]
-      .filter(Boolean)
-      .join("\n");
-    const destination = whatsappRecipient
-      ? `https://wa.me/${whatsappRecipient}?text=${encodeURIComponent(message)}`
-      : `https://wa.me/?text=${encodeURIComponent(message)}`;
+    const customer = {
+      name: String(formData.get("name") ?? "").trim(),
+      phone: String(formData.get("phone") ?? "").trim(),
+      address: String(formData.get("address") ?? "").trim(),
+      note: String(formData.get("note") ?? "").trim() || null,
+    };
+    let destination = "";
+    try {
+      const response = await fetch("/api/orders", {
+        method: "POST",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({
+          customer,
+          items: bag.map((line) => ({
+            productId: line.productId,
+            size: line.size,
+            quantity: line.quantity,
+          })),
+        }),
+      });
+      const data = await response.json();
+      if (response.ok && typeof data.whatsappUrl === "string") destination = data.whatsappUrl;
+    } catch {
+      /* fall back to a locally built WhatsApp message */
+    }
+    if (!destination) {
+      destination = whatsappLink(
+        whatsappNumber,
+        buildOrderMessage({
+          lines: bag.flatMap((line) => {
+            const product = products.find((item) => item.id === line.productId);
+            return product
+              ? [{ name: product.name, size: line.size, quantity: line.quantity, unitPrice: product.price }]
+              : [];
+          }),
+          subtotal,
+          delivery: shipping,
+          total,
+          customer,
+        }),
+      );
+    }
     window.location.assign(destination);
   }
 
@@ -776,7 +690,7 @@ export default function Storefront({ whatsappNumber }: { whatsappNumber: string 
               <span className="checkout-whatsapp-icon"><Icon name="whatsapp" size={23} /></span>
               <p className="eyebrow">One last step</p>
               <h2 id="checkout-title">Let’s make it <em>official.</em></h2>
-              <p>Your order is ready. Add your details and we’ll open WhatsApp with everything pre-filled.</p>
+              <p>Add your details and we’ll save your order, then open WhatsApp with everything pre-filled for you to confirm.</p>
             </div>
             <form className="checkout-form" onSubmit={submitOrder}>
               <label>Full name<input name="name" type="text" placeholder="Your name" autoComplete="name" required /></label>
@@ -784,7 +698,11 @@ export default function Storefront({ whatsappNumber }: { whatsappNumber: string 
               <label>Delivery address<input name="address" type="text" placeholder="Street, city, postcode" autoComplete="street-address" required /></label>
               <label>Order note <span className="optional-label">Optional</span><textarea name="note" placeholder="Anything else we should know?" rows={2} /></label>
               <div className="checkout-total-line"><span>{cartCount} {cartCount === 1 ? "pair" : "pairs"} · Total</span><strong>{money(total)}</strong></div>
-              <button className="button button-whatsapp" type="submit"><Icon name="whatsapp" size={19} /> Continue to WhatsApp <Icon name="arrow" size={16} /></button>
+              <button className="button button-whatsapp" type="submit" disabled={submitting}>
+                <Icon name="whatsapp" size={19} />
+                {submitting ? "Preparing your order…" : "Continue to WhatsApp"}
+                <Icon name="arrow" size={16} />
+              </button>
               {!whatsappNumber && <p className="whatsapp-config-note">WhatsApp will open with your order ready to share. Choose the Dynamic Kicks chat to send it.</p>}
               <p className="checkout-secure"><Icon name="shield" size={14} /> No payment taken here — confirm your order with us in chat.</p>
             </form>
