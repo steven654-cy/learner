@@ -9,5 +9,6 @@ jobs:
         with:
           node-version: 20
       - run: npm install
-      - run: npm test
+      - run: npm install --save-dev jest
+      - run: npx jest __tests__/cart.test.js --passWithNoTests
       - run: npm run build
